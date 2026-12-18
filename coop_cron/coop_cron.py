@@ -58,7 +58,7 @@ class CoopCron:
         return field['value'] if field else None
 
     def get_details(self, shift, date_str):
-        id = re.search('\d+', shift['href']).group(0)
+        id = re.search(r'\d+', shift['href']).group(0)
         texts = [t.strip() for t in shift.text.split('\n')]
         title = ' '.join(list(filter(None, texts))[-1].split(' ')[0:-1])
         return (
@@ -67,9 +67,9 @@ class CoopCron:
         )
 
     def get_formatted_date(self, day):
-        raw_date = day.findChildren('p') and day.findChildren('p')[0].text
+        raw_date = day.find_all('p') and day.find_all('p')[0].text
         if raw_date:
-            data = [n.zfill(2) for n in re.findall('\d+', raw_date)]
+            data = [n.zfill(2) for n in re.findall(r'\d+', raw_date)]
             if not len(data) == 3:
                 return None
             month, day, year = data
@@ -83,7 +83,7 @@ class CoopCron:
             date_str = self.get_formatted_date(day)
             if not date_str:
                 continue
-            raw_shifts = day.findChildren('a', { 'class': 'shift' })
+            raw_shifts = day.find_all('a', { 'class': 'shift' })
             for shift in raw_shifts:
                 id, details = self.get_details(shift, date_str)
                 shifts[id] = details
@@ -238,7 +238,7 @@ class CoopCron:
             .timezone('US/Eastern') \
             .localize(
                 datetime.strptime(
-                    f'{date_str} {shift.findChildren("b")[0].text}',
+                    f'{date_str} {shift.find_all("b")[0].text}',
                     '%Y-%m-%d %I:%M%p',
                 )
             ) \
