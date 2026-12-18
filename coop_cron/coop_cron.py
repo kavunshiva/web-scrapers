@@ -5,12 +5,14 @@ from os.path import exists
 import subprocess
 import json
 import pprint
+import os
 import re
 import sys
 sys.path.append('../utils/')
 sys.path.append('../utils/gmailer/')
 from gmailer import GMailer
 from cf_bypass import CfSession
+from ntfy import send_push
 
 class CoopCron:
     BASE_URL = 'https://members.foodcoop.com/services'
@@ -167,6 +169,7 @@ class CoopCron:
                 self.notify(
                     f"{details['title']} at {details['shift_time']}",
                     f"booked at {self.formatted_current_time()}",
+                    click=f'{self.BASE_URL}/shift_claim/{id}/',
                 )
 
         return real_new_shift_count
@@ -198,24 +201,34 @@ class CoopCron:
         with open(filename, 'w') as f:
             f.write(json.dumps(shifts, indent=4))
 
-    def notify(self, title, text):
+    def notify(self, title, text, click=None):
         try:
             subprocess.call(['osascript', '-e', self.CMD, title, text])
         except:
             print('This is not an OSX system: skipping alert UI call.')
+        try:
+            send_push(
+                f'Shift booked: {title}',
+                text,
+                priority='high',
+                tags=['white_check_mark'],
+                click=click,
+            )
+        except Exception as error:
+            print(f'Push notification failed: {error}')
         try:
             mailer = GMailer()
             mailer.send_message(
                 'me',
                 mailer.create_message(
                     'me',
-                    'kavunshiva@gmail.com',
+                    os.environ.get('NOTIFY_EMAIL_TO', 'kavunshiva@gmail.com'),
                     f'PSFC shift booked: {title}',
                     text,
                 )
             )
         except Exception as error:
-            print(error)
+            print(f'Email notification failed: {error}')
 
     def formatted_current_time(self):
         return datetime.now(pytz.utc).strftime('%Y-%m-%dT%H:%M:%S %Z')
@@ -258,6 +271,20 @@ if __name__ == '__main__':
     if (args.shift_title and args.target_date):
         target_shift = {'title': args.shift_title, 'date': args.target_date}
 
-    with CfSession(headless=args.headless) as http:
-        cc = CoopCron(args.username, args.password, http, target_shift)
-        cc.write_shifts_to_file('shifts.json')
+    try:
+        with CfSession(headless=args.headless) as http:
+            cc = CoopCron(args.username, args.password, http, target_shift)
+            cc.write_shifts_to_file('shifts.json')
+    except Exception as error:
+        # Unattended cron runs fail silently otherwise (e.g. Cloudflare
+        # starts blocking, login breaks, page markup changes).
+        try:
+            send_push(
+                'coop_cron run failed',
+                f'{type(error).__name__}: {error}'[:1000],
+                priority='high',
+                tags=['warning'],
+            )
+        except Exception as push_error:
+            print(f'Push notification failed: {push_error}')
+        raise

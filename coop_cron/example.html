@@ -1,0 +1,1013 @@
+
+
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <style>@import url( /staticfiles/css/bootstrap-reboot.min.css );</style>
+    <style>@import url( /staticfiles/css/bootstrap-grid.min.css );</style>
+    <style>@import url( /staticfiles/css/bootstrap.min.css );</style>
+    <style>@import url( /staticfiles/js/DataTables/datatables.min.css );</style>    
+    <style>@import url( /staticfiles/css/base.css );</style>
+    <style>@import url( /staticfiles/css/messages.css );</style>
+   	<link rel="icon" type="image/png" href="/staticfiles/images/ui/favicon.png">
+    <script src='/staticfiles/js/jquery-3.4.1.min.js'></script>
+    <script src='/staticfiles/js/messages.js'></script>
+    <script src='/staticfiles/js/schedule_2025_02_02.js'></script>
+    <script src="/staticfiles/js/DataTables/datatables.min.js"></script> 
+
+    <script>
+        var serverTime = new Date( 2025,3,9,20,39 );
+        var shopping = coopOpen(serverTime);
+        var office = officeOpen(serverTime);
+        $(function(){
+            $("#shoppingStatus strong").text(shopping ? "open" : "closed");
+            $("#shoppingTime").text(shopping ? shopping : "closed");
+            $("#officeTime").text(office ? office : "closed");
+        });
+    </script>    
+
+    
+
+<style>
+
+.grid_2up {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-column-gap: 20px;
+    grid-row-gap: 20px;
+    overflow: auto;
+}
+
+.grid-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr 1fr;
+    grid-column-gap: 5px;
+    grid-row-gap: 20px;
+    overflow: auto;
+}
+
+.grid-container .col {
+    background-color: rgba(253, 219, 116, 0.15);
+    padding: 10px;
+    border-top: 2px solid rgba(253, 219, 116,1);
+}
+
+.grid-container .shift {
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    padding: 10px;
+    margin-bottom: 10px;
+    background-color: #fff;
+    display: block;
+    position: relative;    
+}
+
+.shift.my_shift {
+    border: 1px solid black;
+    background-color: #fff;
+    color: #000;
+}
+
+.shift.my_shift::after {
+    content:"✅";
+    position: absolute;
+    top: 2px;
+    right: 3px;
+}
+
+.shift.worker {
+    background-color: rgba(255, 255, 256, 0.5);
+    color: #666;
+}
+
+.shift.worker::after {
+    content:"😀";
+    position: absolute;
+    top: 2px;
+    right: 3px;
+    font-size: 10px;    
+}
+
+.shift.worker.team::after {
+    content:"♻️";
+    position: absolute;
+    top: 2px;
+    right: 3px;
+    font-size: 10px;
+}
+
+.shift.worker.team {
+    border-color: green;
+}
+
+
+.shift.carrot, .carrot {
+    border: 2px solid #ff9900;
+    background-color: rgba(255,153,0,0.15);
+}
+
+.shift.carrot.worker {
+    border: 1px solid #ff9900;
+    background-color: rgba(255,153,0,0.05);
+}
+
+.shift.unavail {
+    background-color: #ddd;
+    color: #666;
+    border-style: dashed;
+    border-width: 2px;
+}
+
+.shift.unavail::after {
+    content:"🔒";
+    position: absolute;
+    bottom: 1px;
+    right: 1px;
+    font-size: 10px;
+}
+
+
+/* 
+.shift.carrot::before {
+    content:"🥕";
+    position: absolute;
+    top: 1px;
+    left: 2px;
+}
+ */
+
+
+.shift.worker.resolved::after {
+    content:"®";
+    position: absolute;
+    top: -4px;
+    right: 1px;
+    font-size: 20px;
+    opacity: 0.5;
+}
+
+.shift.no_show::before {
+    content:"noshow";
+    position: absolute;
+    bottom: 1px;
+    right: 4px;
+    font-size: 10px;
+    color: #c00;
+}
+
+.shift.worker.cancelled, .shift.carrot.cancelled, .cancelled {
+    border: 1px solid #ccc;
+    background-color: rgba(204,0,0,0.3);
+    color: #c00;
+}
+
+.shift.worker.cancelled::after {
+    content:"❌";
+    position: absolute;
+    top: 2px;
+    right: 3px;
+    font-size: 10px;
+}
+
+@media screen and (max-width:768px){
+    .grid-container {
+        grid-template-columns: 1fr;
+    }
+    .grid_2up {
+        grid-template-columns: 1fr;
+    }
+    
+}
+
+.add_link {
+    color: #000;
+}
+
+.next_link {
+    float:right;
+}
+
+.prev_link {
+    float:left;
+}
+
+.show_search_change{
+    display: none;
+}
+
+#staff_help {
+    border: 1px solid #ccc;
+    padding: 10px;
+    border-radius:5px;
+    display: none;
+    margin-bottom: 20px;
+    background-color: rgba(253, 219, 116, 0.05);
+}
+
+.card .container, #main_content.container{
+    min-width: 100%;
+}
+
+.double_star{
+    margin-left:20px;
+    position: relative;
+}
+.double_star::before {
+    content:"**";
+    position: absolute;
+    left: -20px;
+}
+
+.boldbox b{
+    font-size:110%;
+}
+
+</style>
+
+<script>
+
+$(function(){
+    let url = "/services/shifts/";
+    $(".my_shift").attr("title","Your shift!");
+    $(".worker").attr("title","Has worker assigned");
+    $(".team").attr("title","Has recurring team member assigned");
+    $(".unavail").attr("title","Shift is unavailable for workers to claim");
+    $(".cancelled").attr("title","Shift was cancelled by admin with worker attached");
+    $(".carrot").attr("title","Carrot shift, worth more than 1 work credit");
+
+
+    $("#committee_id").change(function(){
+        $(".hide_search_change").hide();
+        $(".show_search_change").fadeIn();
+    });
+    $("#time_of_day").change(function(){
+        $(".hide_search_change").hide();
+        $(".show_search_change").fadeIn();        
+    });
+    $("#go").click(function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        let moveDown = $(window).width() <= 767 ? "/#controls" : "";
+        let commVal = $("#committee_id").val();
+        let timeVal = $("#time_of_day").val();
+        $("#vignette").fadeIn(300, function(){
+            window.location.href= url + 0 + "/" + commVal + "/" + timeVal + "/" + '2025-04-09' + moveDown;
+        });    
+    });
+    
+    $("#calendar_help_control").click(function(){
+        $("#calendar_help").slideToggle();
+    });
+    
+    
+    
+    
+
+    
+});
+</script>
+
+
+
+    <title>
+Shift Calendar: 
+Coop Member Services</title>
+</head>
+<body>
+<div id="vignette">One moment please ...</div>
+<div id="app-wrapper">
+  <header id="header">
+    <div class="container">
+      <div class="row">
+        <div class="holder">
+            <div class="navbar-header">
+                <a class="navbar-brand" href="https://foodcoop.com/" title="Park Slope Food Coop Home Page"><img src="/staticfiles/images/ui/logo.png" height="127" width="211" alt="ParkSlopeFoodCoop"></a>
+            </div>
+            <div class="info-tag text-center">
+                <a class="text-uppercase" href="/services/home">Member Services</a> <span style="font-size: 75%"> — F week</span>
+                
+            </div>
+            <div class='faint-name'>
+            
+            </div>
+            <div style="position: absolute; top:0px; left:0px; opacity: 0.75;">
+                
+                
+            </div>          
+        </div>
+      </div>
+    </div>
+  </header>
+
+
+      <div class="subnav">
+        <div class="container">
+            <ul id="main_nav" class="links list-unstyled">
+                <li ><a id='home'  href='/services/home'>Home</a></li><li class='selected'><a id='office' class='selected' href='/services/office/'>Virtual Office</a></li><li ><a id='profile'  href='/services/profile/'>Settings</a></li><li ><a id='feedback'  href='/services/feedback/'>Contact Us</a></li><li ><a id='help'  href='/services/help/'>Help & FAQs</a></li><li ><a id='logout'  href='/services/logout/'>Logout</a></li>
+                
+            </ul>
+        </div>
+      </div>
+      <div class='section_nav'><div class='container'><ul id='sub_nav'><li ><a id='office'  href='/services/office/'>Welcome</a></li><li class='selected'><a id='shift_calendar' class='selected' href='/services/shifts/'>📅 Shift Calendar</a></li><li ><a id='squad_calendar'  href='/services/teams/'>♻️ Recurring Shifts</a></li><li ><a id='forms'  href='/services/page/forms/'>🗄️ Forms &amp; Requests</a></li><li ><a id='library'  href='/services/page/library/'>📚 Library</a></li></ul></div></div>
+
+
+  <div class="container" id="main_content">
+
+
+    
+    <ul class="messages">
+        
+        <li class="error">You have already scheduled 2 shifts within the next 6 weeks, the maximum number you can schedule in advance. <span  class='message_close'><a href="#">x︎</a></span></li>
+        
+    </ul>
+    
+
+    
+
+
+
+    <section class="card"><div class="container">
+    <h2>Shift Calendar</h2>
+
+    
+        <div class="grid_2up">
+            <div>
+                
+                    <h5>You currently have 2 shifts scheduled:</h5>
+                        <ol>
+                        
+                            <li style="margin-bottom:5px">
+                            <a href="/services/shift_claim/856622/">
+                                
+                                Thursday April 10, 2025 1:00 PM 
+                                <!-- — Shift #856622 -->
+                            </a>
+                            <br>Checkout 💳 
+                            
+                            
+
+                            
+                            </li>
+                        
+                            <li style="margin-bottom:5px">
+                            <a href="/services/shift_claim/857226/">
+                                
+                                Friday April 11, 2025 1:00 PM 
+                                <!-- — Shift #857226 -->
+                            </a>
+                            <br>Checkout 💳 
+                            
+                            
+
+                            
+                            </li>
+                        
+                        </ol>
+                
+
+            </div>
+
+            <div>
+                <p style="margin-top:-5px"><a href="#" id="calendar_help_control"><b>How it works: Shift Calendar ↕︎</b></a></p>
+                <div id="calendar_help" style="display:none">
+                    <p><b>Use the drop-down menus below to find shifts that are good for you.</b> 
+                        You can filter by committee and time of day. Once you've narrowed your search, 
+                        <b>click on or tap a shift below to read details about it and sign up</b>.
+                        Your shifts will appear in the calendar with a ✅ green check mark. 
+                    </p>
+                    <p>
+                        <b>Claim shifts in advance, up to <!-- claim_cutoff --> 30 minutes before the shift begins</b>. 
+                        Cancel as late as 8 p.m. the night before without penalty.
+                        You may have up to 2 scheduled shifts at one 
+                        
+                            time.
+                        
+                    </p>
+    
+                    <p>🥕 Shifts marked with a carrot 🥕 and <span class="carrot">&nbsp;highlighted orange </span> , called <b>Carrot Shifts</b>, 
+                    earn additional shift credit. When you successfully complete a specific number of Carrot Shifts, 
+                    you'll be given 1 additional shift credit.
+                    </p>
+                    
+                    <p>You can return to shift details page and 
+                    <b>cancel as late as 8 p.m. the night before</b> with no penalty. 
+                    After that point you cannot cancel your commitment to work the shift; 
+                    if you do not appear for work as scheduled, you'll be marked "no show" and be debited 1 shift credit.
+                    </p>
+                    
+                </div>    
+                <div><a class="newtab" target="_blank" href="/services/jobs/">See all job descriptions</a></div>
+            </div>
+        </div>
+    
+
+    </div></section>
+ 
+
+
+<a name="controls"></a>
+
+<section class="card hide_no_paper"><div class="container">
+
+        
+            <div>
+                <h5 style="float:left;">What type of work are you interested in?</h5> 
+                <p style="clear:both">There are currently 1,887 shifts available through May 20, 2025.</p>
+            </div>
+        
+        <form style="clear:both">
+        <p>
+            Show me
+            <select name="committee_id" id="committee_id">
+                
+                    <option value="0" selected='true'>-- All committees' --</option>
+                
+                
+                
+                    <option value="7" >🥕 Carrot 🥕</option>
+                
+                    <option value="2" >Receiving: Lifting 🚚</option>
+                
+                    <option value="5" >Receiving: Stocking 📦</option>
+                
+                    <option value="110" >Bathroom Cleaning Plus 🚽</option>
+                
+                    <option value="4" >Cart Return and Sidewalk Maintenance 🛒</option>
+                
+                    <option value="1" >Case Maintenance 🧽</option>
+                
+                    <option value="114" >** Cash Drawer Counting 💰</option>
+                
+                    <option value="38" >** Cashier 💵</option>
+                
+                    <option value="58" >Checkout 💳</option>
+                
+                    <option value="142" >CHIPS Food Drive 🍛</option>
+                
+                    <option value="126" >Cleaning Bulk Bins 🧼</option>
+                
+                    <option value="78" >Cleaning 🏝</option>
+                
+                    <option value="134" >** Enrollment Data Entry and Photo Processing ⌨️</option>
+                
+                    <option value="54" >Entrance Desk 🎟</option>
+                
+                    <option value="56" >Flex Worker 🥫</option>
+                
+                    <option value="48" >Food Processing: Bulk Packaging &amp; Stocking 🍿</option>
+                
+                    <option value="146" >** Food Processing: Bulk Team Leader 🍿</option>
+                
+                    <option value="94" >Food Processing: Cheese &amp; Olive Packaging 🧀</option>
+                
+                    <option value="130" >** Food Processing: Cheese &amp; Olive Team Leader 🧀</option>
+                
+                    <option value="64" >** Front End Support 👀</option>
+                
+                    <option value="159" >General Meeting for workslot credit 🗳️</option>
+                
+                    <option value="6" >Inventory 📋</option>
+                
+                    <option value="50" >** Inventory: Data entry 🖥</option>
+                
+                    <option value="72" >Inventory: Produce 🍀</option>
+                
+                    <option value="40" >** Morning Set-up &amp; Equipment Cleaning 🧺</option>
+                
+                    <option value="106" >** New Member Enrollment 📃</option>
+                
+                    <option value="62" >Office 📗</option>
+                
+                    <option value="44" >** Receiving: Beer Stocking 🍺</option>
+                
+                    <option value="74" >Receiving: Bread Stocking 🍞</option>
+                
+                    <option value="102" >Receiving: Health and Beauty Support 🧴</option>
+                
+                    <option value="42" >Receiving: Meat Processing and Lifting  🍖</option>
+                
+                    <option value="150" >Receiving: Produce Lifting and Stocking 🥦</option>
+                
+                    <option value="90" >Receiving: Produce Processing 🥬</option>
+                
+                    <option value="157" >** Receiving: Team Leader 📦</option>
+                
+                    <option value="98" >Receiving: Turkey Runner 🦃</option>
+                
+                    <option value="46" >Receiving: Vitamins 🍬</option>
+                
+                    <option value="52" >Repairs 🛠</option>
+                
+                    <option value="3" >** Scanning Invoices 🖨</option>
+                
+                    <option value="68" >Sorting and Collating Documents 🗂</option>
+                
+                    <option value="169" >Soup Kitchen Volunteer Appreciation Event 🎉</option>
+                
+                    <option value="152" >Soup Kitchen: Deep-Cleaning</option>
+                
+                    <option value="86" >Soup Kitchen: Food Services 🍲</option>
+                
+                    <option value="165" >Soup Kitchen: Guest Services ✍️</option>
+                
+                    <option value="154" >Soup Kitchen: Reception 🙂</option>
+                
+                    <option value="171" >Special Project: Data Entry</option>
+                
+                    <option value="122" >Voucher Processing 🧾</option>
+                
+            </select>
+
+            shifts during the 
+
+            <select name="time_of_day" id="time_of_day">
+                <option value="0" selected='true'>-- Entire day --</option>
+                
+                    <option value="1"  >Early Morning: 4-7am</option>
+                
+                    <option value="2"  >Morning: 7-10am</option>
+                
+                    <option value="3"  >Mid-day: 10am-2pm</option>
+                
+                    <option value="4"  >Afternoon: 2-6pm</option>
+                
+                    <option value="5"  >Evening: 6-11pm</option>
+                
+            </select>
+            
+                <button id="go" class="show_search_change btn btn-success">Find Shifts</button>
+            
+            
+            <br><span class="small">** Some shifts require prior training</span>
+        </p></form>
+        
+        
+            <div class="hide_search_change">
+                <b>Found 19 shifts!</b>
+                <!-- =================== -->
+
+
+<!-- 
+                
+ -->
+
+                <!-- =================== -->
+            </div>
+        
+        <p class="show_search_change"><b>Please refresh your shift results using the "Find Shifts" button above.</b></p>
+</div></section>
+
+
+<section class="card hide_search_change hide_no_paper">
+<div class="container">
+
+    <table style="width:100%; margin-bottom:5px;">
+        <td width="33%" align="left">
+            
+        </td>
+            
+        <td width="34%" align="center">
+            
+        </td>
+        
+        <td width="33%" align="right">
+            
+                <a href="/services/shifts/1/0/0/2025-04-09/">Next Week &rarr;</a>
+            
+        </td>
+
+    </table>
+            
+    <div class="grid-container">
+        
+        <div class='col'>
+            
+                <p><b>Wed&nbsp;4/9/2025</b> 
+                &nbsp;
+                <span class="gray">F&nbsp;week</span>
+                
+                </p>
+            
+           
+            <p align="center">-- No shifts --</p>
+    
+            
+
+        </div>
+        
+        <div class='col'>
+            
+                <p><b>Thu&nbsp;4/10/2025</b> 
+                &nbsp;
+                <span class="gray">F&nbsp;week</span>
+                
+                </p>
+            
+           
+            
+    
+            
+                
+                <a href=" /services/shift_claim/856266/ " class='shift     carrot '>
+                🥕
+                <b>5:00am</b>
+                
+                Lifting 🚚
+                
+                
+                
+                </a>
+            
+                
+                <a href=" /services/shift_claim/856332/ " class='shift      '>
+                
+                <b>7:00am</b>
+                
+                Cheese 🧀
+                
+                
+                
+                </a>
+            
+                
+                <a href=" /services/shift_claim/856400/ " class='shift      '>
+                
+                <b>8:15am</b>
+                
+                Soup: Guest Services ✍️
+                
+                
+                
+                </a>
+            
+                
+                <a href=" /services/shift_claim/856396/ " class='shift      '>
+                
+                <b>8:15am</b>
+                
+                Soup: Reception  🙂
+                
+                
+                
+                </a>
+            
+                
+                <a href=" /services/shift_claim/856414/ " class='shift      '>
+                
+                <b>9:30am</b>
+                
+                Lifting 🚚
+                
+                
+                
+                </a>
+            
+                
+                <a href=" /services/shift_claim/856434/ " class='shift      '>
+                
+                <b>9:30am</b>
+                
+                Meat Processing &amp; Lifting 🍖
+                
+                
+                
+                </a>
+            
+                
+                <a href=" /services/shift_claim/856514/ " class='shift      '>
+                
+                <b>11:00am</b>
+                
+                Lifting 🚚
+                
+                
+                
+                </a>
+            
+                
+                <a href=" /services/shift_claim/856528/ " class='shift      '>
+                
+                <b>11:00am</b>
+                
+                Soup: Guest Services ✍️
+                
+                
+                
+                </a>
+            
+                
+                <a href=" /services/shift_claim/856542/ " class='shift      '>
+                
+                <b>12:00pm</b>
+                
+                Lifting 🚚
+                
+                
+                
+                </a>
+            
+                
+                <a href=" /services/shift_claim/856622/ " class='shift  my_shift    '>
+                
+                <b>1:00pm</b>
+                
+                Checkout 💳
+                
+                
+                
+                </a>
+            
+                
+                <a href=" /services/shift_claim/856834/ " class='shift      '>
+                
+                <b>7:30pm</b>
+                
+                Stocking 📦
+                
+                
+                
+                </a>
+            
+                
+                <a href=" /services/shift_claim/856836/ " class='shift      '>
+                
+                <b>7:30pm</b>
+                
+                Stocking 📦
+                
+                
+                
+                </a>
+            
+                
+                <a href=" /services/shift_claim/868162/ " class='shift      '>
+                
+                <b>8:30pm</b>
+                
+                Flex 🥫
+                
+                
+                
+                </a>
+            
+
+        </div>
+        
+        <div class='col'>
+            
+                <p><b>Fri&nbsp;4/11/2025</b> 
+                &nbsp;
+                <span class="gray">F&nbsp;week</span>
+                
+                </p>
+            
+           
+            
+    
+            
+                
+                <a href=" /services/shift_claim/856974/ " class='shift      '>
+                
+                <b>8:00am</b>
+                
+                Cart Return 🛒
+                
+                
+                
+                </a>
+            
+                
+                <a href=" /services/shift_claim/857044/ " class='shift      '>
+                
+                <b>9:30am</b>
+                
+                Lifting 🚚
+                
+                
+                
+                </a>
+            
+                
+                <a href=" /services/shift_claim/857226/ " class='shift  my_shift    '>
+                
+                <b>1:00pm</b>
+                
+                Checkout 💳
+                
+                
+                
+                </a>
+            
+                
+                <a href=" /services/shift_claim/868190/ " class='shift      '>
+                
+                <b>8:30pm</b>
+                
+                Flex 🥫
+                
+                
+                
+                </a>
+            
+
+        </div>
+        
+        <div class='col'>
+            
+                <p><b>Sat&nbsp;4/12/2025</b> 
+                &nbsp;
+                <span class="gray">F&nbsp;week</span>
+                
+                </p>
+            
+           
+            
+    
+            
+                
+                <a href=" /services/shift_claim/858050/ " class='shift      '>
+                
+                <b>5:00pm</b>
+                
+                Bulk 🍿
+                
+                
+                
+                </a>
+            
+                
+                <a href=" /services/shift_claim/858052/ " class='shift      '>
+                
+                <b>5:00pm</b>
+                
+                Cheese 🧀
+                
+                
+                
+                </a>
+            
+
+        </div>
+        
+        <div class='col'>
+            
+                <p><b>Sun&nbsp;4/13/2025</b> 
+                &nbsp;
+                <span class="gray">F&nbsp;week</span>
+                
+                </p>
+            
+           
+            <p align="center">-- No shifts --</p>
+    
+            
+
+        </div>
+        
+        <div class='col'>
+            
+                <p><b>Mon&nbsp;4/14/2025</b> 
+                &nbsp;
+                <span class="gray">A&nbsp;week</span>
+                
+                </p>
+            
+           
+            <p align="center">-- No shifts --</p>
+    
+            
+
+        </div>
+        
+        <div class='col'>
+            
+                <p><b>Tue&nbsp;4/15/2025</b> 
+                &nbsp;
+                <span class="gray">A&nbsp;week</span>
+                
+                </p>
+            
+           
+            <p align="center">-- No shifts --</p>
+    
+            
+
+        </div>
+        
+    </div>
+
+    <table style="width:100%; margin-top:5px;">
+        <td width="33%" align="left">
+            
+        </td>
+            
+        <td width="34%" align="center">
+            
+        </td>
+        
+        <td width="33%" align="right">
+            
+                <a href="/services/shifts/1/0/0/2025-04-09/">Next Week &rarr;</a>
+            
+        </td>
+
+    </table>
+
+</div></section>
+
+
+
+    <section id="internal_footer" class="card">
+      <div class="widget orange text-center">
+          <time datetime="" class="main-time"><span id="mainDate"></span></time>
+          <p id="shoppingStatus">The Coop is <strong></strong></p>
+          <ul class="scheduled-list list-unstyled text-center">
+              <li>
+                  <div class="img-holder"><span id="weekLetter">F</span></div>
+                  <span class="title">Current<br> Work Week</span>
+              </li>
+              <li>
+                  <div class="img-holder"><span class="icon-cart"></span></div>
+                  <span class="title">Shopping: <time id="shoppingTime" datetime=""></time></span>
+              </li>
+              <li>
+                  <div class="img-holder"><span class="icon-chair"></span></div>
+                  <span class="title">Office: <time id="officeTime" datetime=""></time></span>
+              </li>
+          </ul>
+          <ul class="links list-unstyled">
+              <li><a href="https://www.foodcoop.com/hours">Full Coop Hours</a></li>
+              <li><a href="https://foodcoop.com/">foodcoop.com</a></li>
+          </ul>
+      </div>
+    </section>
+
+
+
+  </div><!-- /container -->
+
+  <footer id="footer">
+    <div class="container">
+      <div class="row">
+        <div class="mobile-footer">
+          <div class="holder">
+          <div class="col">
+            <h4>Our LOCATION</h4>
+            <address>
+              782 Union Street <br>Brooklyn, NY 11215
+            </address>
+          </div>
+          <div class="col">
+            <h4>contact us</h4>
+            <ul class="list-unstyled">
+              <li>tel: <a href="tel:7186220560">718-622-0560</a></li>
+              <li>fax: <a href="tel:7186225685">718-622-5685</a></li>
+            </ul>
+          </div>
+          <div class="col">
+            <h4>shopping <span class="hidden-sm">hours</span></h4>
+            <ul class="list-unstyled">
+              <li><p>Mon - Sat</span>: 8:00am - 9:00pm</p></li>
+              <li><p>Sun</span>: 8:00am - 8:00pm</p></li>                            
+            </ul>
+          </div>
+
+          <div class="col">
+            <h4>Office hours</h4>
+            <ul class="list-unstyled">
+                <li><p>Mon - Tue: 10:30am - 5:30pm</p></li>
+                <li><p>Wed: Closed</p></li>
+                <li><p>Thu - Sat: 10:30am - 5:30pm</p></li>
+                <li><p>Sun: 8:00am - 3:30pm</p></li>
+            </ul>
+          </div>
+
+          <div class="col">
+            <h4>Other hours</h4>
+            <ul class="list-unstyled">
+              <li><a href="http://foodcoop.com/holiday">Holiday &raquo;</a></li>
+            </ul>
+          </div>
+        </div>
+          <img src="/staticfiles/images/art/img03.png" width="264" height="235" alt="Food Coop Building" class="footer-img">
+          <strong class="text-tag text-uppercase text-center">PARK SLOPE FOOD COOP</strong>
+        </div>
+      </div>
+    </div>
+    <div style="float:right; opacity:0.5; margin-top: 40px; margin-right:20px;">Build 4a7073e</div>
+  </footer>
+</div>
+
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=UA-963044-12"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'UA-963044-12');
+</script>
+</body>
+</html>
